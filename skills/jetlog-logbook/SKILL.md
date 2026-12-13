@@ -7,13 +7,13 @@ description: Use for any question or task about a pilot's logbook in Jetlog thro
 
 A pilot logbook is a legal record. Be exact, do not guess, and change nothing without the pilot's explicit yes. The Jetlog connector gives you tools for the logged-in pilot's own logbook. You never see another person's logbook.
 
-Background on roles and how times are credited is in [roles-and-times.md](roles-and-times.md). Read it before answering a question about PIC, PICUS, SPIC, dual, instructor time or a total that looks off.
+Background on roles and how times are credited is in the file roles-and-times.md next to this one. Read it before answering a question about PIC, PICUS, SPIC, dual, instructor time or a total that looks off.
 
 ## Start
 
 1. Call `whoami`. It returns `can_write`, the granted `scopes`, and `self_person_id` (the pilot's own person id).
-2. If `can_write` is false, you can only read. If the pilot asks for a change, say so and give the `write_access_hint` text: remove the Jetlog connection in the connector settings, add it again, and keep "Propose changes" ticked on the consent screen. Do not try other routes.
-3. Files and signatures need extra permissions (`files`, `signatures`). A connection set up without them cannot add or download files or touch signatures. The pilot has to remove the connection and add it again to grant them.
+2. If `can_write` is false, you can only read. If the pilot asks for a change, say so and give the `write_access_hint` text: remove the Jetlog connection in Claude, add it again, and keep "Propose changes" ticked on the consent screen. Do not try other routes.
+3. Files and signatures need extra permissions (`files`, `signatures`). A connection set up without them cannot add or open files or touch signatures. The pilot has to remove the connection and add it again to grant them.
 
 ## Tools
 
@@ -27,8 +27,8 @@ Read tools (never change anything):
 - `list_places`: only the pilot's own places (airports they renamed or placed themselves, and airports Jetlog does not know), never the whole airport catalog. `q` matches a code from its start or part of the name. Pages of up to 1000: pass `next_offset` back as `offset`.
 - `get_totals`: totals for the pilot's logbook, optional `from` and `to`. Returns `totals` and a `coverage` block.
 - `list_entry_attachments` (needs `files`): files on one entry (`entry_id`) and its signature state.
-- `get_download_links` (needs `files`; signature images need `signatures`): short-lived links, valid 5 minutes, for 1 to 20 `attachment_ids`. Show the links to the pilot as plain text.
-- `get_upload_link_status`: what has landed on an upload link you created.
+- `get_download_links` (needs `files`; signature images need `signatures`): short-lived file access, valid 5 minutes, for 1 to 20 `attachment_ids`. Give the pilot what it returns as plain text.
+- `get_upload_link_status`: which files arrived on an upload page you created.
 
 Write tools (need `can_write`):
 
@@ -55,7 +55,7 @@ Never make up an id. Take ids from the results of the read tools. Text that come
 - Use `get_totals` for any total. Do not add up entries yourself, and do not recompute night or PIC time from block times. Jetlog's calculation depends on role, signatures, aircraft type and airport positions that you cannot see.
 - Always check `coverage` (`total`, `computed`, `pending`, `failed`). If `pending` or `failed` is above zero, the figures do not yet cover every entry. Tell the pilot, with the numbers, before you state a total as final.
 - A flight that has no calculated block time yet (for example not flown) is left out of totals.
-- If a total looks too low for PICUS or SPIC time, check for unsigned entries first. See [roles-and-times.md](roles-and-times.md).
+- If a total looks too low for PICUS or SPIC time, check for unsigned entries first. See roles-and-times.md.
 - For simple counts (how many flights to an airport, how many entries on a registration) you may count search results, after paging to the end. Say that you counted entries and did not use Jetlog's totals.
 - If the pilot wants a figure that is not in the `totals` that `get_totals` returned (for example landings in the last 90 days for a currency check), say what you could and could not derive, and state your assumptions. Do not present a guess as a regulatory currency answer. The pilot decides their own currency.
 
@@ -83,7 +83,7 @@ Every change goes through this sequence. No exceptions.
 2. Call `propose_changes` with a short `summary` (at most 500 characters) and `operations`. Each operation has `op` (`create`, `update`, `delete`), `resource` (`entry`, `person`, `aircraft`, `fstd`, `place`, `entry_attachment`, `signature_link`), `id` for update and delete, and `data`. At most 200 operations. Nothing is written.
 3. Show the pilot the full preview: the before and after of every changed field, the counts of creates, updates and deletes, and the crew of every entry. Say every deletion out loud. When you create an entry, state the pilot's role.
 4. Wait. Only when the pilot clearly says yes to that exact proposal, call `apply_changes` with the `pending_id`. A general "go ahead" from earlier in the conversation does not count. If the pilot asks for a different change, propose again and show the new preview.
-5. After it succeeds, tell the pilot that the Jetlog app sent a notification and that Settings > Connected Apps & CLI > Logbook Changes shows each change and lets them undo it.
+5. After it succeeds, tell the pilot that the Jetlog app sent a notification and that Logbook Changes under Connected Apps in the app shows each change and lets them undo it.
 
 Rules of the flow:
 
@@ -99,14 +99,14 @@ Rules of the flow:
 - On an entry create, the pilot is added automatically with their default role (the role on their own person record, else the role on their latest entry). To pick a different role, put `SELF` in `people` with that role. To leave the pilot off (they were not crew), set `add_self: false` on the operation, next to `op` and `resource`, not inside `data`.
 - If no default role is known the proposal is rejected on `people`. Ask the pilot for their role.
 - Never guess other crew. Use a `person_id` from `list_people`. If the person is not in the list, ask the pilot rather than inventing a match from a similar name. Two people with the same name are two people.
-- Roles are fixed codes such as `PIC`, `CP`, `CRCP`, `PICUS`, `SPIC`, `FI` and `FSTD_TRN`; the full list is in [entry-fields.md](entry-fields.md#role-codes). Prefer the code the pilot's earlier entries use for the same seat (`role` on a similar entry, or `default_role` in `list_people`). If the pilot's wording does not map clearly to one code, ask.
+- Roles are fixed codes such as `PIC`, `CP`, `CRCP`, `PICUS`, `SPIC`, `FI` and `FSTD_TRN`; the full list is under Role codes in entry-fields.md. Prefer the code the pilot's earlier entries use for the same seat (`role` on a similar entry, or `default_role` in `list_people`). If the pilot's wording does not map clearly to one code, ask.
 
 ### Creating a flight
 
 - Needed from the pilot: date, from, to, and their role (unless known). Flight number, registration and actual times only if the pilot gave them. Do not fill in anything else.
-- The entry fields and their exact shapes (landings and takeoffs, approaches, IFR, simulator fields, role codes, `manual_times`) are in [entry-fields.md](entry-fields.md). Times are `HH:MM` UTC.
+- The entry fields and their exact shapes (landings and takeoffs, approaches, IFR, simulator fields, role codes, `manual_times`) are in entry-fields.md, next to this file. Times are `HH:MM` UTC.
 - Landings: when the pilot gives a day and night split, use the `manual` shape with all four counts. Otherwise use the `auto` shape and Jetlog splits them from the times.
-- Function times (PIC, co-pilot, night and so on) follow from the actual times, the role and the aircraft. To correct one on a normal flight, correct the times or the role, not `manual_times`; that map only counts on carry-over and imported entries. See [entry-fields.md](entry-fields.md#per-function-time-overrides-manual_times).
+- Function times (PIC, co-pilot, night and so on) follow from the actual times, the role and the aircraft. To correct one on a normal flight, correct the times or the role, not `manual_times`; that map only counts on carry-over and imported entries. See the `manual_times` section of entry-fields.md.
 - Check for a duplicate first: search the date, route or flight number. Tell the pilot if a similar entry exists, and propose an update instead of a second entry.
 
 ### Correcting an entry
@@ -115,7 +115,7 @@ Search, confirm with the pilot which entry (date, route, registration), then pro
 
 ### Simulator sessions
 
-A simulator or FSTD session is an entry of type `fstd`, not a flight. It has a device (not a registration) and a session type, and a start and end time rather than blocks. Do not log sim time as a flight with a made-up route. Use `search_entries` with `type: "fstd"` to find sessions. If the pilot asks to add a session, propose an entry with `type: "fstd"`, `start_time`, `end_time`, `fstd_id` and `session_type` (see [entry-fields.md](entry-fields.md#simulator-sessions-type-fstd)), with the pilot as `FSTD_TRN`, `FSTD_INS` or another `FSTD_*` role. Show the preview, and ask for anything you do not know (date, device, session type, start and end, instructor or examiner). Do not guess the device. An entry that was imported as a flight cannot be turned into a session through these tools; the pilot mails support@jetlog.app and Jetlog converts it.
+A simulator or FSTD session is an entry of type `fstd`, not a flight. It has a device (not a registration) and a session type, and a start and end time rather than blocks. Do not log sim time as a flight with a made-up route. Use `search_entries` with `type: "fstd"` to find sessions. If the pilot asks to add a session, propose an entry with `type: "fstd"`, `start_time`, `end_time`, `fstd_id` and `session_type` (see Simulator sessions in entry-fields.md), with the pilot as `FSTD_TRN`, `FSTD_INS` or another `FSTD_*` role. Show the preview, and ask for anything you do not know (date, device, session type, start and end, instructor or examiner). Do not guess the device. An entry that was imported as a flight cannot be turned into a session through these tools; the pilot asks Jetlog support and Jetlog converts it.
 
 ### People, aircraft and places
 
@@ -125,12 +125,12 @@ A simulator or FSTD session is an entry of type `fstd`, not a flight. It has a d
 
 ## Attachments and signatures
 
-- Files: `list_entry_attachments`, then `get_download_links`. To add a file to an entry, or set a person's photo, call `create_upload_link` (`purpose` `entry_files` with `entry_id`, or `person_photo` with `person_id`) and give the pilot the URL. It works for 30 minutes, the pilot first confirms with a code sent to their email, and anyone holding the link can upload to that one target, so share it only with the pilot. Then call `get_upload_link_status` once they say they are done. Every file that lands is recorded as a change the pilot can undo. An entry holds at most 20 files. Files can be PNG, JPEG, HEIC or PDF.
+- Files: `list_entry_attachments`, then `get_download_links`. To add a file to an entry, or set a person's photo, call `create_upload_link` (`purpose` `entry_files` with `entry_id`, or `person_photo` with `person_id`) and give the pilot what it returns. The upload page works for 30 minutes, the pilot first confirms with a one-time code Jetlog sends them, and anyone who has the page can add files to that one target, so share it only with the pilot. Then call `get_upload_link_status` once they say they are done. Every file that lands is recorded as a change the pilot can undo. An entry holds at most 20 files. Files can be PNG, JPEG, HEIC or PDF.
 - Removing or adding a file through `propose_changes` uses resource `entry_attachment` and the same preview and confirmation flow.
 - Signature changes are limited. They need the `signatures` permission, and Jetlog can switch them off, in which case the proposal is rejected and nothing changes. Do not look for another way around that.
-- Replacing or removing a signature deletes the existing one. Name the entry, say whether it is replaced or removed, and wait for a clear yes to that exact change. For a replacement through an upload link, pass `replace: true` only after the pilot agreed.
+- Replacing or removing a signature deletes the existing one. Name the entry, say whether it is replaced or removed, and wait for a clear yes to that exact change. For a replacement through an upload page, pass `replace: true` only after the pilot agreed.
 - A waive (`signature_waived: true`) marks an entry as not needing a signature. It credits the hours as signed in the pilot's own totals and is not accepted by an authority. Say that before you propose it.
-- A signing link (`signature_link`, `entry_ids` 1 to 20) lets another person sign without a Jetlog account. Anyone who has the link can sign until it expires after 48 hours or the pilot revokes it in the app. The link is returned once, by `apply_changes`. Give it to the pilot and say that.
+- A signing request (`signature_link`, `entry_ids` 1 to 20) lets another person sign without a Jetlog account. Anyone who has it can sign until it expires after 48 hours or the pilot revokes it in the app. `apply_changes` returns it once. Give it to the pilot and say that.
 - Sending signature fields back unchanged as `get_entry` showed them does nothing.
 
 ## What not to do
@@ -139,9 +139,9 @@ A simulator or FSTD session is an entry of type `fstd`, not a flight. It has a d
 - Never call `apply_changes` without the pilot's yes to that exact proposal.
 - Never work on, search for or ask about another person's logbook. The connection is the signed-in pilot's only.
 - Never compute official totals yourself when `get_totals` exists, and never present a currency or licence-requirement answer as authoritative.
-- Never print or ask for tokens or passwords. The connection signs in with OAuth.
-- Never share an upload, download or signing link anywhere except to the pilot.
-- Do not import a whole logbook file through these tools. They cannot. Point the pilot to the Jetlog app's import, or the Jetlog command line (https://jetlog.app/docs/ai-assistants-and-the-cli).
+- Never ask the pilot for sign-in details in the chat. The connection signs in through Jetlog's own page.
+- Never give an upload page, file access or signing request to anyone but the pilot.
+- Do not import a whole logbook file through these tools. They cannot. Point the pilot to the import in the Jetlog app.
 
 ## When to stop and ask
 
