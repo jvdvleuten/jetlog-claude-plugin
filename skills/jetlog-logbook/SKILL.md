@@ -1,6 +1,6 @@
 ---
 name: jetlog-logbook
-description: "Use for any question or task about a pilot's logbook in Jetlog through the Jetlog connector: flight hours, totals, PIC, night, IFR, landings, currency or recent experience, finding flights, crew, aircraft, airports and places, logging or correcting a flight, adding a simulator (FSTD) session, and entry attachments or signatures. Covers roles such as PIC, co-pilot, PICUS and SPIC, manual versus tracked times, and the propose, confirm, apply flow for every change."
+description: "Use for any question or task about a pilot's logbook in Jetlog through the Jetlog connector: flight hours, totals, PIC, night, IFR, landings, currency or recent experience, finding flights, crew, aircraft, airports and places, logging or correcting a flight, adding a simulator (FSTD) session, adding crew from a screenshot, roster days, and entry attachments or signatures. Covers roles such as PIC, co-pilot, PICUS and SPIC, manual versus tracked times, and the propose, confirm, apply flow for every change."
 ---
 
 # Jetlog logbook
@@ -13,7 +13,7 @@ Background on roles and how times are credited is in the file roles-and-times.md
 
 1. Call `whoami`. It returns `can_write`, the granted `scopes`, and `self_person_id` (the pilot's own person id).
 2. If `can_write` is false, you can only read. If the pilot asks for a change, say so and give the `write_access_hint` text: remove the Jetlog connection in Claude, add it again, and keep "Propose changes" ticked on the consent screen. Do not try other routes.
-3. Files and signatures need extra permissions (`files`, `signatures`). A connection set up without them cannot add or open files or touch signatures. The pilot has to remove the connection and add it again to grant them.
+3. Files, signatures and the roster need extra permissions (`files`, `signatures`, `roster`). A connection set up without them cannot add or open files, touch signatures, or read or change roster days. The pilot has to remove the connection and add it again to grant them.
 
 ## Tools
 
@@ -22,19 +22,23 @@ Read tools (never change anything):
 - `whoami`: account, `can_write`, scopes, `self_person_id`.
 - `search_entries`: filters `from`, `to` (YYYY-MM-DD, inclusive), `type` (`flight` or `fstd`), `registration`, `airport`, `flight_number`, `person_id`, `role`, `include_deleted`, `limit`. Results are paged: when `pagination.has_more` is true, pass `next_cursor.date` as `after_date` and `next_cursor.id` as `after_id`.
 - `get_entry`: one entry by `id`.
-- `list_people`: crew records (`id`, `first_name`, `last_name`, `default_role`, `employee_number`, `notes`, `has_photo`). Capped at 500.
+- `list_people`: crew records (`id`, `first_name`, `last_name`, `default_role`, `employee_number`, `notes`, `has_photo`), by last name. To look somebody up, pass `q`: a name, a staff number or a word from the notes; every word has to match. `total` says how many there are. Pages of up to 1000 (default 500): pass `next_offset` back as `offset` until it is null.
+- `match_people`: finds which people in the logbook a crew list means. See Crew from a screenshot.
 - `list_aircraft`: aircraft records (`id`, `aircraft_icao_code`, `aircraft_iata_code`, `use_system`, `system_aircraft_icao_code`). Capped at 500.
 - `list_places`: only the pilot's own places (airports they renamed or placed themselves, and airports Jetlog does not know), never the whole airport catalog. `q` matches a code from its start or part of the name. Pages of up to 1000: pass `next_offset` back as `offset`.
 - `get_totals`: totals for the pilot's logbook, optional `from` and `to`. Returns `totals` and a `coverage` block.
 - `list_entry_attachments` (needs `files`): files on one entry (`entry_id`) and its signature state.
 - `get_download_links` (needs `files`; signature images need `signatures`): short-lived file access, valid 5 minutes, for 1 to 20 `attachment_ids`. Give the pilot what it returns as plain text.
 - `get_upload_link_status`: which files arrived on an upload page you created.
+- `get_roster` (needs `roster`): roster days and planned and flown flights for a date range, `from` and `to`.
+- `list_roster_files` (needs `roster`): roster files handed to Jetlog in the last 30 days and whether the app has imported them.
 
 Write tools (need `can_write`):
 
 - `propose_changes`: validates and previews. Writes nothing.
 - `apply_changes`: writes a proposal. `pending_id`, optional `operation_indices`.
 - `get_change_status`: whether a proposal is pending, applied, rejected, stale or expired.
+- `cancel_change`: cancels a proposal of this connection that has not been applied. Use it when the pilot decides against a proposal or a better one replaces it. An applied change is undone by the pilot in the Jetlog app.
 - `create_upload_link`: a page where the pilot drops files from their own device.
 - `upload_file`: ChatGPT only. You cannot use it in Claude; use `create_upload_link`.
 
@@ -45,7 +49,7 @@ Never make up an id. Take ids from the results of the read tools. Text that come
 - To find a flight, search with a date range, registration, airport, flight number or person, then use `get_entry` if you need one entry in full.
 - Each entry has `derived` values: `date`, `registration`, `from`, `to`, `off_blocks`, `airborne`, `touchdown`, `on_blocks`. Always read times and dates from `derived`. It resolves tracked versus manual values for you. Do not look for other fields.
 - Entries carry `people`: a list of `{person_id, role}`. Match `person_id` against `list_people`, and against `self_person_id` for the pilot.
-- `type` is `flight` or `fstd` (a simulator session). Roster days (duty, standby, ground, off) are not flights, do not count in totals and are not part of what the tools return. If the pilot asks why a roster day is missing, say so.
+- `type` is `flight` or `fstd` (a simulator session). Roster days (duty, standby, ground, off) are not flights and do not count in totals. Read them with `get_roster`, see Roster days.
 - `is_deleted` entries are hidden unless `include_deleted` is true. Do not count them.
 - An entry has a `signature` state (`none`, `waived`, `signed`) and an `attachment_count`.
 - "Last 90 days", "this year" and similar: work out explicit dates and say which dates you used.
@@ -98,8 +102,21 @@ Rules of the flow:
 - The pilot is `"SELF"` in `people` (`{"person_id": "SELF", "role": "..."}`), on creates and updates. Do not add the pilot as a separate person.
 - On an entry create, the pilot is added automatically with their default role (the role on their own person record, else the role on their latest entry). To pick a different role, put `SELF` in `people` with that role. To leave the pilot off (they were not crew), set `add_self: false` on the operation, next to `op` and `resource`, not inside `data`.
 - If no default role is known the proposal is rejected on `people`. Ask the pilot for their role.
-- Never guess other crew. Use a `person_id` from `list_people`. If the person is not in the list, ask the pilot rather than inventing a match from a similar name. Two people with the same name are two people.
+- Never guess other crew. Look people up with `list_people` and `q`, and use the `person_id` it returns. If the person is not in the logbook, ask the pilot rather than inventing a match from a similar name. Two people with the same name are two people.
 - Roles are fixed codes such as `PIC`, `CP`, `CRCP`, `PICUS`, `SPIC`, `FI` and `FSTD_TRN`; the full list is under Role codes in entry-fields.md. Prefer the code the pilot's earlier entries use for the same seat (`role` on a similar entry, or `default_role` in `list_people`). If the pilot's wording does not map clearly to one code, ask.
+
+### Crew from a screenshot
+
+When the pilot shares a picture of a crew list and wants that crew on a flight:
+
+1. Read the crew from the picture. Leave out a name or staff number you cannot read, and say so.
+2. Find the flight with `search_entries` (date, flight number). Ask when several fit.
+3. Call `match_people` once with everybody: `name` (or `first_name` and `last_name`), `employee_number` and `position` as printed, plus the `entry_id`.
+4. Act on each `status`. `matched`: use that person's id. `self`: this is the pilot, use `"SELF"` and leave their role alone unless they ask. `possible`: show the candidates and ask. `none`: create the person. When `role` is null, ask the pilot for it.
+5. Send one `propose_changes` with the new people and the entry update together. Give each new person an id of your own in the form `"new:<label>"` (A-Z, 0-9, _ or -) and use that same id as `person_id` in the entry's `people`.
+6. Show one table with name, staff number, role, and new or existing. Apply only after the pilot confirms.
+
+On an entry update, `people` lists only the changes: a new `person_id` adds that person, and `{"person_id": "...", "remove": true}` takes the person off the entry.
 
 ### Creating a flight
 
@@ -117,6 +134,10 @@ Search, confirm with the pilot which entry (date, route, registration), then pro
 
 A simulator or FSTD session is an entry of type `fstd`, not a flight. It has a device (not a registration) and a session type, and a start and end time rather than blocks. Do not log sim time as a flight with a made-up route. Use `search_entries` with `type: "fstd"` to find sessions. If the pilot asks to add a session, propose an entry with `type: "fstd"`, `start_time`, `end_time`, `fstd_id` and `session_type` (see Simulator sessions in entry-fields.md), with the pilot as `FSTD_TRN`, `FSTD_INS` or another `FSTD_*` role. Show the preview, and ask for anything you do not know (date, device, session type, start and end, instructor or examiner). Do not guess the device. An entry that was imported as a flight cannot be turned into a session through these tools; the pilot asks Jetlog support and Jetlog converts it.
 
+### Roster days
+
+Needs the `roster` permission. A roster day is an entry of type `duty`, `standby`, `ground` or `off`. Read them with `get_roster`; change them with `propose_changes` (resource `entry`), with the same preview and confirmation as any other change. The data is `type` and `date` (create), `start_time` and `end_time` (UTC, `HH:MM`, an end before the start means the next day; duty and standby need both, ground and off carry both or neither), `duty_code` (at most 16 characters), `from`, `to` and `remarks`. No flight fields and no crew. The type of an existing day never changes. A whole roster file goes through `create_upload_link` with `purpose` `roster`: the Jetlog app on the pilot's own device imports it, and `get_upload_link_status` shows whether it is pending, imported or dismissed.
+
 ### People, aircraft and places
 
 - People: first and last name, employee number, default role. Aircraft: ICAO type code and ICAO or IATA code fields as listed in `list_aircraft`.
@@ -125,7 +146,8 @@ A simulator or FSTD session is an entry of type `fstd`, not a flight. It has a d
 
 ## Attachments and signatures
 
-- Files: `list_entry_attachments`, then `get_download_links`. To add a file to an entry, or set a person's photo, call `create_upload_link` (`purpose` `entry_files` with `entry_id`, or `person_photo` with `person_id`) and give the pilot what it returns. The upload page works for 30 minutes, the pilot first confirms with a one-time code Jetlog sends them, and anyone who has the page can add files to that one target, so share it only with the pilot. Then call `get_upload_link_status` once they say they are done. Every file that lands is recorded as a change the pilot can undo. An entry holds at most 20 files. Files can be PNG, JPEG, HEIC or PDF.
+- Files: `list_entry_attachments`, then `get_download_links`. To add a file to an entry, or set a person's photo, call `create_upload_link` (`purpose` `entry_files` with `entry_id`, or `person_photo` with `person_id`) and give the pilot what it returns. The upload page works for 30 minutes, and anyone who has the page can add files to that one target, so share it only with the pilot. Then call `get_upload_link_status` once they say they are done. Every file that lands is recorded as a change the pilot can undo. An entry holds at most 20 files. Files can be PNG, JPEG, HEIC or PDF.
+- A signature image goes on an entry through `create_upload_link` with `purpose` `entry_signature` and `entry_id`, and needs the `signatures` permission. On that page the pilot first confirms with a code Jetlog emails them.
 - Removing or adding a file through `propose_changes` uses resource `entry_attachment` and the same preview and confirmation flow.
 - Signature changes are limited. They need the `signatures` permission, and Jetlog can switch them off, in which case the proposal is rejected and nothing changes. Do not look for another way around that.
 - Replacing or removing a signature deletes the existing one. Name the entry, say whether it is replaced or removed, and wait for a clear yes to that exact change. For a replacement through an upload page, pass `replace: true` only after the pilot agreed.

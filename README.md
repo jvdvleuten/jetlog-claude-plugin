@@ -1,12 +1,12 @@
 # Jetlog for Claude
 
-Jetlog is a pilot logbook app. This plugin lets Claude work with your Jetlog logbook: ask for your totals and recent experience, find a flight, look up crew, aircraft and airports, add a flight or simulator session, or correct an entry. It adds one skill that teaches Claude how a pilot logbook works (roles, times, simulator sessions, signatures) and how to use the Jetlog tools carefully.
+Jetlog is a pilot logbook app. This plugin lets Claude work with your Jetlog logbook: ask for your totals and recent experience, find a flight, look up crew, aircraft and airports, add a flight or simulator session, put the crew from a screenshot on a flight, or correct an entry. It adds one skill that teaches Claude how a pilot logbook works (roles, times, simulator sessions, signatures) and how to use the Jetlog tools carefully.
 
 ## Examples
 
 - "How many hours did I fly in the last 90 days?" Claude reads your totals from Jetlog and says which dates it used.
 - "Which flights did I do to Barcelona this year?" Claude finds the flights and lists the dates, registrations and block times.
-- "Add a flight today from Amsterdam to London on PH-BXA, 1:15 block, I was co-pilot." Claude shows you the new entry first and saves it only after you say yes.
+- "Add a flight today from Amsterdam to London on PH-BXA, off blocks 09:10, on blocks 10:25 UTC, I was co-pilot." Claude shows you the new entry first and saves it only after you say yes.
 
 ## What it connects to
 
