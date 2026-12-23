@@ -1,6 +1,6 @@
 ---
 name: jetlog-logbook
-description: Use for any question or task about a pilot's logbook in Jetlog through the Jetlog connector: flight hours, totals, PIC, night, IFR, landings, currency or recent experience, finding flights, crew, aircraft, airports and places, logging or correcting a flight, adding a simulator (FSTD) session, and entry attachments or signatures. Covers roles such as PIC, co-pilot, PICUS and SPIC, manual versus tracked times, and the propose, confirm, apply flow for every change.
+description: "Use for any question or task about a pilot's logbook in Jetlog through the Jetlog connector: flight hours, totals, PIC, night, IFR, landings, currency or recent experience, finding flights, crew, aircraft, airports and places, logging or correcting a flight, adding a simulator (FSTD) session, and entry attachments or signatures. Covers roles such as PIC, co-pilot, PICUS and SPIC, manual versus tracked times, and the propose, confirm, apply flow for every change."
 ---
 
 # Jetlog logbook
