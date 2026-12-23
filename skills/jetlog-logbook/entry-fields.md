@@ -57,6 +57,7 @@ Use these exact codes in `people`. Prefer the code the pilot's earlier entries u
 | `STU` | Student |
 | `OBS` | Observer |
 | `SAFETY` | Safety pilot |
+| `Flight Engineer` | Flight engineer (not `FE`, which is Flight examiner) |
 | `DH` | Deadhead (positioning as a passenger) |
 | `CA`, `CS`, `Purser`, `SP` | Cabin crew roles (other crew on the entry) |
 | `FSTD_TRN`, `FSTD_INS`, `FSTD_EXA`, `FSTD_OBS`, `FSTD_SI` | Simulator session roles: trainee, instructor, examiner, observer, senior instructor |
