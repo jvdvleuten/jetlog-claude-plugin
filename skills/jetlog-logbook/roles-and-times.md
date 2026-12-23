@@ -13,7 +13,7 @@ Roles are not entry types. PICUS, SPIC and the others are a role on a normal fli
 - PICUS (pilot in command under supervision): counts as co-pilot time until the entry has a signature. Once signed, it counts as EASA PIC time.
 - SPIC (student pilot in command): counts as dual instruction until the entry is signed. Once signed, it counts as PIC.
 - Flight Instructor: logged as PIC time and as instructor time. No signature needed.
-- Observer and Safety Pilot log no EASA time.
+- Observer, Safety Pilot and Flight Engineer log no EASA time.
 - No role: when the pilot is not in the crew of an entry, Jetlog credits only the role-free times (total, air, night, IFR, cross-country, aircraft class) and no PIC, co-pilot, dual, instructor, SPIC or PICUS time.
 
 If a PICUS or SPIC total looks too low, the usual cause is unsigned entries. Count them and tell the pilot.
