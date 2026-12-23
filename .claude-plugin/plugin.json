@@ -2,7 +2,7 @@
   "name": "jetlog",
   "displayName": "Jetlog",
   "description": "Ask Claude about your pilot logbook in Jetlog: totals, flights, crew, aircraft and airports, and have corrections proposed for you to confirm.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": {
     "name": "Jetlog",
     "url": "https://jetlog.app"
