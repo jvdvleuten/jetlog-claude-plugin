@@ -31,7 +31,7 @@ Reference for the jetlog-logbook skill: the fields of an `entry` that a `propose
 
 `manual_times` is a map of durations in `H:MM` (hours can run past 24 only on a carry-over entry). Keys: `total_time_of_flight`, `total_air_time`, `night`, `ifr`, `cross_country`, `pilot_in_command`, `co_pilot`, `dual`, `spic`, `picus`, `instructor`, `examiner`, `single_pilot_single_engine`, `single_pilot_multi_engine`, `multi_pilot`, `cruise_relief_co_pilot`, `fstd_session`.
 
-`night` and `ifr` count on every flight: a value there wins over what Jetlog works out, `0:00` included. Leave the key out of the map and Jetlog works it out again. The map is replaced as a whole, so always send all the keys the entry should keep.
+`night` and `ifr` count on every flight: a value there wins over what Jetlog works out, `0:00` included. Leave the key out of the map and Jetlog works it out again, except on a carry-over entry, where the map is the only source. `pilot_in_command`, `co_pilot`, `dual` and `multi_pilot` can also count on a normal flight, depending on the role. The map is replaced as a whole, so always send all the keys the entry should keep and never drop one the pilot did not ask about.
 
 The other figures count only on:
 

@@ -123,7 +123,7 @@ On an entry update, `people` lists only the changes: a new `person_id` adds that
 - Needed from the pilot: date, from, to, and their role (unless known). Flight number, registration and actual times only if the pilot gave them. Do not fill in anything else.
 - The entry fields and their exact shapes (landings and takeoffs, approaches, IFR, simulator fields, role codes, `manual_times`) are in entry-fields.md, next to this file. Times are `HH:MM` UTC.
 - Landings: when the pilot gives a day and night split, use the `manual` shape with all four counts. Otherwise use the `auto` shape and Jetlog splits them from the times.
-- Function times (PIC, co-pilot, night and so on) follow from the actual times, the role and the aircraft. To correct one on a normal flight, correct the times or the role, not `manual_times`; apart from `night` and `ifr`, that map only counts on carry-over and imported entries. See the `manual_times` section of entry-fields.md.
+- Function times (PIC, co-pilot, night and so on) follow from the actual times, the role and the aircraft. To correct one on a normal flight, correct the times or the role, not `manual_times`. See the `manual_times` section of entry-fields.md.
 - Check for a duplicate first: search the date, route or flight number. Tell the pilot if a similar entry exists, and propose an update instead of a second entry.
 
 ### Correcting an entry
@@ -141,13 +141,15 @@ When the pilot wants one thing changed on many entries:
 5. At the end say how many entries changed and how many did not, and that each batch can be undone under Logbook Changes in the app.
 
 - A flight with `update_flight_data` true keeps its tracked times and registration. Do not turn tracking off to force a value. Tell the pilot which flights these are.
-- `manual_times` is replaced as a whole. Send the complete map the entry has, with only the one key changed or left out.
+- `manual_times` is replaced as a whole. Send the complete map the entry has, with only the one key changed or left out. Never drop a key the pilot did not ask about.
+- The `ifr` field does nothing on a flight with `update_flight_data` true. There, set `ifr` in `manual_times` to `0:00` for no IFR time.
+- A carry-over entry (`is_bulk` true) holds totals that exist only in its `manual_times`. Always leave these entries out, unless the pilot asks for that one entry.
 - Say how many of the flights are signed before the pilot confirms.
 - "Flights where I was not flying" is something only the pilot knows. Ask for the flights or a rule, do not work it out from the role.
 
 ### Simulator sessions
 
-A simulator or FSTD session is an entry of type `fstd`, not a flight. It has a device (not a registration) and a session type, and a start and end time rather than blocks. Do not log sim time as a flight with a made-up route. Use `search_entries` with `type: "fstd"` to find sessions. If the pilot asks to add a session, propose an entry with `type: "fstd"`, `start_time`, `end_time`, `fstd_id` and `session_type` (see Simulator sessions in entry-fields.md), with the pilot as `FSTD_TRN`, `FSTD_INS` or another `FSTD_*` role. Show the preview, and ask for anything you do not know (date, device, session type, start and end, instructor or examiner). Do not guess the device. A flight that was really a session becomes one with a single update: `type` `fstd`, `start_time`, `end_time`, `fstd_id`, and an `FSTD_*` role for everyone in `people`. It loses its route, registration, flight number and block times. Do this only where `update_flight_data` is false, because undoing it does not bring tracked times back. For a tracked flight the pilot asks Jetlog support.
+A simulator or FSTD session is an entry of type `fstd`, not a flight. It has a device (not a registration) and a session type, and a start and end time rather than blocks. Do not log sim time as a flight with a made-up route. Use `search_entries` with `type: "fstd"` to find sessions. If the pilot asks to add a session, propose an entry with `type: "fstd"`, `start_time`, `end_time`, `fstd_id` and `session_type` (see Simulator sessions in entry-fields.md), with the pilot as `FSTD_TRN`, `FSTD_INS` or another `FSTD_*` role. Show the preview, and ask for anything you do not know (date, device, session type, start and end, instructor or examiner). Do not guess the device. A flight that was really a session becomes one with a single update: `type` `fstd`, `start_time`, `end_time`, `fstd_id`, and an `FSTD_*` role for everyone in `people`. It loses its route, registration, flight number, block times, fuel, passengers and cargo, and its takeoffs and landings: send `fstd_takeoffs` and `fstd_landings` to keep those. Do this only where `update_flight_data` is false, because undoing it brings back neither tracked times nor a runway the pilot picked. For a tracked flight the pilot asks Jetlog support.
 
 ### Roster days
 
