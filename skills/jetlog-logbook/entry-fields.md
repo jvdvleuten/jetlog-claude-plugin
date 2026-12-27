@@ -31,12 +31,14 @@ Reference for the jetlog-logbook skill: the fields of an `entry` that a `propose
 
 `manual_times` is a map of durations in `H:MM` (hours can run past 24 only on a carry-over entry). Keys: `total_time_of_flight`, `total_air_time`, `night`, `ifr`, `cross_country`, `pilot_in_command`, `co_pilot`, `dual`, `spic`, `picus`, `instructor`, `examiner`, `single_pilot_single_engine`, `single_pilot_multi_engine`, `multi_pilot`, `cruise_relief_co_pilot`, `fstd_session`.
 
-These figures count only on:
+`night` and `ifr` count on every flight: a value there wins over what Jetlog works out, `0:00` included. Leave `night` out of the map and Jetlog works it out again. Off blocks at `00:00` often means the earlier logbook held only a duration: night would then count the whole flight, so leave those flights out unless the pilot confirms the time. Leave `ifr` out and Jetlog counts the whole block time as IFR when `update_flight_data` or `ifr` is true, else none, so never remove an `ifr` of `0:00` unless the pilot says the flight was flown IFR. On a carry-over entry the map is the only source. `pilot_in_command`, `co_pilot`, `dual` and `multi_pilot` can also count on a normal flight, depending on the role. The map is replaced as a whole, so always send all the keys the entry should keep and never drop one the pilot did not ask about.
+
+The other figures count only on:
 
 - A carry-over entry: the totals from a previous logbook, entered as one entry. Any value of 24 hours or more makes the entry a carry-over entry automatically.
 - An entry imported from another logbook, where `total_time_of_flight` is the block time from that logbook.
 
-On a normal flight Jetlog calculates every function time from the actual times, the role, the aircraft type and the airports. To correct a normal flight's time, correct its actual times, not `manual_times`. Do not use `manual_times` to force a total; tell the pilot what drives the figure instead.
+On a normal flight Jetlog calculates the other function times from the actual times, the role, the aircraft type and the airports. To correct a normal flight's time, correct its actual times, not `manual_times`. Do not use `manual_times` to force a total; tell the pilot what drives the figure instead.
 
 ## Role codes
 
