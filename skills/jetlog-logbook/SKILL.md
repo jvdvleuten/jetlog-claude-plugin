@@ -20,7 +20,7 @@ Background on roles and how times are credited is in the file roles-and-times.md
 Read tools (never change anything):
 
 - `whoami`: account, `can_write`, scopes, `self_person_id`.
-- `search_entries`: filters `from`, `to` (YYYY-MM-DD, inclusive), `type` (`flight` or `fstd`), `registration`, `airport`, `flight_number`, `person_id`, `role`, `include_deleted`, `limit`. Results are paged: when `pagination.has_more` is true, pass `next_cursor.date` as `after_date` and `next_cursor.id` as `after_id`.
+- `search_entries`: filters `from`, `to` (YYYY-MM-DD, inclusive), `type` (`flight` or `fstd`), `registration`, `airport`, `flight_number`, `person_id`, `role`, `ifr` (true or false), `has_aircraft_type` (false finds flights whose aircraft has no type), `imported` (`any` for entries from another logbook, `none` for the rest), `include_deleted`, `include_raw` (also the stored values), `limit` (at most 200). Results are paged: when `pagination.has_more` is true, pass `next_cursor.date` as `after_date` and `next_cursor.id` as `after_id`.
 - `get_entry`: one entry by `id`.
 - `list_people`: crew records (`id`, `first_name`, `last_name`, `default_role`, `employee_number`, `notes`, `has_photo`), by last name. To look somebody up, pass `q`: a name, a staff number or a word from the notes; every word has to match. `total` says how many there are. Pages of up to 1000 (default 500): pass `next_offset` back as `offset` until it is null.
 - `match_people`: finds which people in the logbook a crew list means. See Crew from a screenshot.
@@ -123,16 +123,31 @@ On an entry update, `people` lists only the changes: a new `person_id` adds that
 - Needed from the pilot: date, from, to, and their role (unless known). Flight number, registration and actual times only if the pilot gave them. Do not fill in anything else.
 - The entry fields and their exact shapes (landings and takeoffs, approaches, IFR, simulator fields, role codes, `manual_times`) are in entry-fields.md, next to this file. Times are `HH:MM` UTC.
 - Landings: when the pilot gives a day and night split, use the `manual` shape with all four counts. Otherwise use the `auto` shape and Jetlog splits them from the times.
-- Function times (PIC, co-pilot, night and so on) follow from the actual times, the role and the aircraft. To correct one on a normal flight, correct the times or the role, not `manual_times`; that map only counts on carry-over and imported entries. See the `manual_times` section of entry-fields.md.
+- Function times (PIC, co-pilot, night and so on) follow from the actual times, the role and the aircraft. To correct one on a normal flight, correct the times or the role, not `manual_times`; apart from `night` and `ifr`, that map only counts on carry-over and imported entries. See the `manual_times` section of entry-fields.md.
 - Check for a duplicate first: search the date, route or flight number. Tell the pilot if a similar entry exists, and propose an update instead of a second entry.
 
 ### Correcting an entry
 
 Search, confirm with the pilot which entry (date, route, registration), then propose an `update` with only the changed fields. Changing or deleting an entry that is already signed is allowed, and the pilot is told. Say so in your own words when you show the preview.
 
+### Many flights
+
+When the pilot wants one thing changed on many entries:
+
+1. Find them with `search_entries`: the narrowest filters, `limit` 200 (less when a reply is too large), `include_raw` true. Read every page. The count in one reply is one page, not the total.
+2. Leave out the entries that already have the wanted value. Say how many entries you found and how many will change, show five with the old and the new value, and name the kinds you leave out. Ask whether this is the right group before you propose anything.
+3. Propose at most 200 operations, with only the field that changes. `changed_fields` in the preview names every field that changes. `ifr`, `manual_times` and `takeoffs_and_landings` are not in the before and after, so give their old value from the raw values you read. For a batch like this, the counts, the changed fields and a sample are enough; show every entry when the pilot asks. Wait for a yes, then apply.
+4. Do the next batch the same way, one at a time, each with its own yes. After a rate limit reply, wait a minute and go on.
+5. At the end say how many entries changed and how many did not, and that each batch can be undone under Logbook Changes in the app.
+
+- A flight with `update_flight_data` true keeps its tracked times and registration. Do not turn tracking off to force a value. Tell the pilot which flights these are.
+- `manual_times` is replaced as a whole. Send the complete map the entry has, with only the one key changed or left out.
+- Say how many of the flights are signed before the pilot confirms.
+- "Flights where I was not flying" is something only the pilot knows. Ask for the flights or a rule, do not work it out from the role.
+
 ### Simulator sessions
 
-A simulator or FSTD session is an entry of type `fstd`, not a flight. It has a device (not a registration) and a session type, and a start and end time rather than blocks. Do not log sim time as a flight with a made-up route. Use `search_entries` with `type: "fstd"` to find sessions. If the pilot asks to add a session, propose an entry with `type: "fstd"`, `start_time`, `end_time`, `fstd_id` and `session_type` (see Simulator sessions in entry-fields.md), with the pilot as `FSTD_TRN`, `FSTD_INS` or another `FSTD_*` role. Show the preview, and ask for anything you do not know (date, device, session type, start and end, instructor or examiner). Do not guess the device. An entry that was imported as a flight cannot be turned into a session through these tools; the pilot asks Jetlog support and Jetlog converts it.
+A simulator or FSTD session is an entry of type `fstd`, not a flight. It has a device (not a registration) and a session type, and a start and end time rather than blocks. Do not log sim time as a flight with a made-up route. Use `search_entries` with `type: "fstd"` to find sessions. If the pilot asks to add a session, propose an entry with `type: "fstd"`, `start_time`, `end_time`, `fstd_id` and `session_type` (see Simulator sessions in entry-fields.md), with the pilot as `FSTD_TRN`, `FSTD_INS` or another `FSTD_*` role. Show the preview, and ask for anything you do not know (date, device, session type, start and end, instructor or examiner). Do not guess the device. A flight that was really a session becomes one with a single update: `type` `fstd`, `start_time`, `end_time`, `fstd_id`, and an `FSTD_*` role for everyone in `people`. It loses its route, registration, flight number and block times. Do this only where `update_flight_data` is false, because undoing it does not bring tracked times back. For a tracked flight the pilot asks Jetlog support.
 
 ### Roster days
 

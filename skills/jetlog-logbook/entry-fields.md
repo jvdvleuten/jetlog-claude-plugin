@@ -31,12 +31,14 @@ Reference for the jetlog-logbook skill: the fields of an `entry` that a `propose
 
 `manual_times` is a map of durations in `H:MM` (hours can run past 24 only on a carry-over entry). Keys: `total_time_of_flight`, `total_air_time`, `night`, `ifr`, `cross_country`, `pilot_in_command`, `co_pilot`, `dual`, `spic`, `picus`, `instructor`, `examiner`, `single_pilot_single_engine`, `single_pilot_multi_engine`, `multi_pilot`, `cruise_relief_co_pilot`, `fstd_session`.
 
-These figures count only on:
+`night` and `ifr` count on every flight: a value there wins over what Jetlog works out, `0:00` included. Leave the key out of the map and Jetlog works it out again. The map is replaced as a whole, so always send all the keys the entry should keep.
+
+The other figures count only on:
 
 - A carry-over entry: the totals from a previous logbook, entered as one entry. Any value of 24 hours or more makes the entry a carry-over entry automatically.
 - An entry imported from another logbook, where `total_time_of_flight` is the block time from that logbook.
 
-On a normal flight Jetlog calculates every function time from the actual times, the role, the aircraft type and the airports. To correct a normal flight's time, correct its actual times, not `manual_times`. Do not use `manual_times` to force a total; tell the pilot what drives the figure instead.
+On a normal flight Jetlog calculates the other function times from the actual times, the role, the aircraft type and the airports. To correct a normal flight's time, correct its actual times, not `manual_times`. Do not use `manual_times` to force a total; tell the pilot what drives the figure instead.
 
 ## Role codes
 
