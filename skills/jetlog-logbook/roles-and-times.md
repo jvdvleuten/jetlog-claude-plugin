@@ -35,6 +35,7 @@ Multi-pilot is not a role. Jetlog sets it from the aircraft's ICAO type: if the 
 - Night is calculated per minute of the block from the sun's position along the route. A minute counts as night when the sun is more than 6 degrees below the horizon. It needs the airport positions. An airport that is not in the catalog (and not one of the pilot's own places with coordinates) gets no night time and no distance figure, so a night total can be lower than the truth. Say so if an airport is missing.
 - Night and IFR are never more than the flight's logged total time.
 - IFR comes from the entry's IFR flag, which the pilot or tracking sets.
+- Cross-country is three figures in the totals. `cross_country` is the time logged on flights and carry-over entries, and `cross_country_flight_minutes` is the flights' part of it. `cross_country_distance_minutes` is the block time of flights of 300 NM or more that is not already in `cross_country`, and a flight the pilot marked as not cross-country adds nothing. So a low distance figure does not mean few long flights. Flights plus distance counts every minute of the flights once. Carry-over entries can hold the same kind of time, so do not add all three.
 
 ## Simulator sessions
 
